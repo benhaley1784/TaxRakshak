@@ -1,0 +1,165 @@
+{
+	"id": "taxrakshak-local-env",
+	"name": "TaxRakshak - Local",
+	"values": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "phoneNumber",
+			"value": "+919876543210",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "userName",
+			"value": "Test User",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "userEmail",
+			"value": "test@taxrakshak.com",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "otpCode",
+			"value": "123456",
+			"type": "default",
+			"enabled": true,
+			"description": "Update this with actual OTP received via SMS"
+		},
+		{
+			"key": "accessToken",
+			"value": "",
+			"type": "secret",
+			"enabled": true,
+			"description": "Auto-populated after OTP verification"
+		},
+		{
+			"key": "refreshToken",
+			"value": "",
+			"type": "secret",
+			"enabled": true,
+			"description": "Auto-populated after OTP verification"
+		},
+		{
+			"key": "userId",
+			"value": "",
+			"type": "default",
+			"enabled": true,
+			"description": "Auto-populated after registration"
+		},
+		{
+			"key": "documentId",
+			"value": "",
+			"type": "default",
+			"enabled": true,
+			"description": "Auto-populated after document upload"
+		},
+		{
+			"key": "form16DataId",
+			"value": "",
+			"type": "default",
+			"enabled": true,
+			"description": "Auto-populated after Form-16 parsing"
+		},
+		{
+			"key": "form16FilePath",
+			"value": "/path/to/form16.pdf",
+			"type": "default",
+			"enabled": true,
+			"description": "Update with actual Form-16 PDF file path"
+		},
+		{
+			"key": "largeFilePath",
+			"value": "/path/to/large-file.pdf",
+			"type": "default",
+			"enabled": true,
+			"description": "File larger than 10MB for negative testing"
+		},
+		{
+			"key": "grossSalary",
+			"value": "1200000",
+			"type": "default",
+			"enabled": true,
+			"description": "Auto-populated from parsed Form-16"
+		},
+		{
+			"key": "tdsDeducted",
+			"value": "50000",
+			"type": "default",
+			"enabled": true,
+			"description": "Auto-populated from parsed Form-16"
+		},
+		{
+			"key": "totalDeductions",
+			"value": "150000",
+			"type": "default",
+			"enabled": true,
+			"description": "Auto-populated from parsed Form-16"
+		},
+		{
+			"key": "recommendedRegime",
+			"value": "",
+			"type": "default",
+			"enabled": true,
+			"description": "Auto-populated after regime comparison"
+		},
+		{
+			"key": "taxLiability",
+			"value": "",
+			"type": "default",
+			"enabled": true,
+			"description": "Auto-populated after tax calculation"
+		},
+		{
+			"key": "itrJson",
+			"value": "",
+			"type": "default",
+			"enabled": true,
+			"description": "Auto-populated after ITR generation"
+		},
+		{
+			"key": "acknowledgementNumber",
+			"value": "",
+			"type": "default",
+			"enabled": true,
+			"description": "Auto-populated after ITR generation"
+		},
+		{
+			"key": "itrAcknowledgementNumber",
+			"value": "",
+			"type": "default",
+			"enabled": true,
+			"description": "Auto-populated after ITR upload to portal"
+		},
+		{
+			"key": "aadhaarNumber",
+			"value": "123456789012",
+			"type": "secret",
+			"enabled": true,
+			"description": "Aadhaar number for e-verification"
+		},
+		{
+			"key": "aadhaarOtp",
+			"value": "",
+			"type": "secret",
+			"enabled": true,
+			"description": "Aadhaar OTP for e-verification"
+		},
+		{
+			"key": "requestCount",
+			"value": "0",
+			"type": "default",
+			"enabled": true,
+			"description": "Counter for rate limit testing"
+		}
+	],
+	"_postman_variable_scope": "environment"
+}
+

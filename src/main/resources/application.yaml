@@ -1,0 +1,241 @@
+spring:
+  profiles:
+    active: dev
+
+  application:
+    name: TaxRakshak
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        current_session_context_class: org.springframework.orm.hibernate5.SpringSessionContext
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/postgres
+    username: postgres
+    password: test
+    driver-class-name: org.postgresql.Driver
+
+  data:
+    redis:
+      enabled: false
+      host: localhost
+      port: 6379
+      password: ${REDIS_PASSWORD:}
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    operationsSorter: alpha
+    tagsSorter: alpha
+    display-request-duration: true
+    show-extensions: true
+    show-common-extensions: true
+    default-models-expand-depth: 3
+    default-model-expand-depth: 3
+    doc-expansion: none
+    filter: true
+  show-actuator: false
+  paths-to-match: /api/v1/**
+  packages-to-scan: com.tax.rakshak
+
+# ----------------------------
+# Application-Specific Config
+# ----------------------------
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:your-very-secure-secret-key-change-in-production-min-256-bits}
+    expiration-ms: 900000         # 15 min
+    refresh-expiration-ms: 86400000  # 1 day
+
+  cors:
+    allowed-origins: http://localhost:3000
+
+  file:
+    upload-dir: ${FILE_UPLOAD_DIR:./uploads}
+    max-size-mb: 10
+    encryption-key: ${FILE_ENCRYPTION_KEY:change-this-to-32-char-key-min}
+    signed-url-expiration-minutes: 5
+
+  otp:
+    length: 6
+    expiry-minutes: 10
+    max-attempts: 3
+    resend-cooldown-seconds: 60
+
+  brute-force:
+    login-max-attempts: 5
+    login-block-minutes: 30
+    otp-request-max-per-hour: 5
+    otp-request-block-minutes: 60
+
+  sms:
+    provider: ${SMS_PROVIDER:mock}
+    twilio:
+      account-sid: ${TWILIO_ACCOUNT_SID:}
+      auth-token: ${TWILIO_AUTH_TOKEN:}
+      from-number: ${TWILIO_FROM_NUMBER:}
+    msg91:
+      auth-key: ${MSG91_AUTH_KEY:}
+      sender-id: ${MSG91_SENDER_ID:TXRKSF}
+
+  clamav:
+    host: ${CLAMAV_HOST:localhost}
+    port: ${CLAMAV_PORT:3310}
+
+  document:
+    processing:
+      job:
+        enabled: true
+        cron: "0 */1 * * * *"  # Every minute (for testing, change to "0 */5 * * * *" for production)
+        max-concurrent-tasks: 10
+        stuck-document-threshold-minutes: 30
+        stats-logging-interval-minutes: 60
+
+  # Email forward feature
+  email:
+    forward:
+      domain: ${EMAIL_FORWARD_DOMAIN:taxrakshak.in}
+      imap:
+        enabled: ${EMAIL_IMAP_ENABLED:false}
+        host: ${EMAIL_IMAP_HOST:}
+        port: ${EMAIL_IMAP_PORT:993}
+        username: ${EMAIL_IMAP_USERNAME:}
+        password: ${EMAIL_IMAP_PASSWORD:}
+        folder: INBOX
+        idle-timeout-ms: 300000  # 5 minutes
+      webhook:
+        enabled: ${EMAIL_WEBHOOK_ENABLED:true}
+        secret: ${EMAIL_WEBHOOK_SECRET:change-this-webhook-secret}
+
+  # Income Tax Portal Integration
+  it-portal:
+    base-url: ${IT_PORTAL_BASE_URL:https://eportal.incometax.gov.in/iec/servicesapi}
+    oauth-url: ${IT_PORTAL_OAUTH_URL:https://eportal.incometax.gov.in/iec/oauth}
+    client-id: ${IT_PORTAL_CLIENT_ID:}
+    client-secret: ${IT_PORTAL_CLIENT_SECRET:}
+    oauth2:
+      client-id: ${IT_PORTAL_CLIENT_ID:}
+      client-secret: ${IT_PORTAL_CLIENT_SECRET:}
+      redirect-uri: ${IT_PORTAL_REDIRECT_URI:http://localhost:8080/api/v1/it-portal/callback}
+   # base-url:
+   #   auth: https://eportal.incometax.gov.in/iec/foservices
+   #   api: https://eportal.incometax.gov.in/iec/servicesapi
+
+  # Razorpay Payment Integration
+  razorpay:
+    key-id: ${RAZORPAY_KEY_ID:}
+    key-secret: ${RAZORPAY_KEY_SECRET:}
+    webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:change-this-webhook-secret}
+    currency: INR
+    receipt-prefix: TXRKSF_
+    callback-url: ${RAZORPAY_CALLBACK_URL:http://localhost:3000/payment/callback}
+
+  # Bucket4j Rate Limiting Configuration
+  rate-limit:
+    bot-detection:
+      enabled: ${RATE_LIMIT_BOT_DETECTION_ENABLED:true}
+      indian-ip-threshold: ${RATE_LIMIT_BOT_THRESHOLD:50}  # Requests per minute
+    limits:
+      free:
+        document-upload-per-hour: 10
+        itr-filing-per-day: 3
+        api-requests-per-hour: 100
+      pro:
+        document-upload-per-hour: 100
+        itr-filing-per-day: 1000  # Effectively unlimited
+        api-requests-per-hour: 1000
+
+# Tesseract OCR
+tesseract:
+  data:
+    path: ${TESSERACT_DATA_PATH:./tessdata}
+
+# Form16 parsing
+form16:
+  parsing:
+    confidence:
+      threshold: 0.75
+
+# Payslip parsing
+payslip:
+  parsing:
+    confidence:
+      threshold: 0.80
+
+# Resilience4j Rate Limiter
+resilience4j:
+  ratelimiter:
+    instances:
+      basic:
+        limit-for-period: 100
+        limit-refresh-period: 60s
+        timeout-duration: 0s
+      heavy:
+        limit-for-period: 10
+        limit-refresh-period: 60s
+        timeout-duration: 0s
+
+# -------------------------------------
+# Production Profile (Overrides)
+# -------------------------------------
+---
+# Production profile
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/taxrakshak_prod}
+    username: ${DATABASE_USERNAME:postgres}
+    password: ${DATABASE_PASSWORD:test}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+
+springdoc:
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+
+logging:
+  level:
+    com.tax.rakshak: INFO
+    org.springframework: WARN
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:https://taxrakshak.com}
+
+  document:
+    processing:
+      job:
+        cron: "0 */5 * * * *"

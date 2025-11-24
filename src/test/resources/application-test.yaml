@@ -1,0 +1,72 @@
+spring:
+  profiles:
+    active: test
+  
+  datasource:
+    url: jdbc:h2:mem:testdb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+  
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        format_sql: true
+  
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+# Test configuration
+app:
+  jwt:
+    secret: test-secret-key-for-testing-only-minimum-256-bits-required
+    expiration-ms: 3600000
+    refresh-expiration-ms: 86400000
+  
+  file:
+    upload-dir: target/test-uploads
+    max-size-mb: 10
+    encryption-key: test-encryption-key-32-chars-min
+    signed-url-expiration-minutes: 5
+  
+  otp:
+    length: 6
+    expiry-minutes: 5
+    max-attempts: 3
+  
+  sms:
+    provider: mock
+  
+  email:
+    domain: taxrakshak.test
+    use-hash: false
+    receive:
+      method: webhook
+
+# Tesseract for OCR testing
+tesseract:
+  data:
+    path: /usr/share/tesseract-ocr/4.00/tessdata
+
+# Parsing confidence thresholds
+form16:
+  parsing:
+    confidence:
+      threshold: 95.0
+
+payslip:
+  parsing:
+    confidence:
+      threshold: 95.0
+
+logging:
+  level:
+    com.tax.rakshak: INFO
+    org.springframework: WARN
+

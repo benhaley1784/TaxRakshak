@@ -1,0 +1,1178 @@
+{
+	"info": {
+		"_postman_id": "taxrakshak-collection-2024",
+		"name": "TaxRakshak API - Complete Flow",
+		"description": "Complete API collection for TaxRakshak - Indian Income Tax Filing Platform\n\n**Flow**: Register → Login → Upload Form-16 → Parse → Calculate Tax → Generate ITR JSON → File ITR → E-Verify\n\n**Includes**:\n- Positive test cases (happy path)\n- Negative test cases (error scenarios)\n- Environment variables (local/prod)\n- Pre-request scripts\n- Test assertions",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Authentication",
+			"item": [
+				{
+					"name": "Register with Phone",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has success status\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"success\");",
+									"});",
+									"",
+									"pm.test(\"OTP sent message\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.message).to.include(\"OTP sent\");",
+									"});",
+									"",
+									"// Store userId if available",
+									"if (pm.response.json().data && pm.response.json().data.userId) {",
+									"    pm.environment.set(\"userId\", pm.response.json().data.userId);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"phone\": \"{{phoneNumber}}\",\n    \"name\": \"{{userName}}\",\n    \"email\": \"{{userEmail}}\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/register",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "auth", "register"]
+						},
+						"description": "Register new user with phone number. OTP will be sent via SMS."
+					},
+					"response": []
+				},
+				{
+					"name": "Verify OTP",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has access token\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data).to.have.property(\"accessToken\");",
+									"    pm.expect(jsonData.data).to.have.property(\"refreshToken\");",
+									"});",
+									"",
+									"// Store tokens",
+									"if (pm.response.json().data) {",
+									"    pm.environment.set(\"accessToken\", pm.response.json().data.accessToken);",
+									"    pm.environment.set(\"refreshToken\", pm.response.json().data.refreshToken);",
+									"    pm.environment.set(\"userId\", pm.response.json().data.userId || pm.environment.get(\"userId\"));",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"phone\": \"{{phoneNumber}}\",\n    \"otp\": \"{{otpCode}}\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/verify-otp",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "auth", "verify-otp"]
+						},
+						"description": "Verify OTP and get JWT access token"
+					},
+					"response": []
+				},
+				{
+					"name": "Login with Phone",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"OTP sent message\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.message).to.include(\"OTP sent\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"phone\": \"{{phoneNumber}}\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/login",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "auth", "login"]
+						},
+						"description": "Login with phone number (sends OTP)"
+					},
+					"response": []
+				},
+				{
+					"name": "Refresh Token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"New access token received\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data).to.have.property(\"accessToken\");",
+									"});",
+									"",
+									"// Update access token",
+									"if (pm.response.json().data && pm.response.json().data.accessToken) {",
+									"    pm.environment.set(\"accessToken\", pm.response.json().data.accessToken);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"refreshToken\": \"{{refreshToken}}\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/refresh-token",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "auth", "refresh-token"]
+						},
+						"description": "Refresh JWT access token using refresh token"
+					},
+					"response": []
+				}
+			],
+			"description": "Authentication endpoints"
+		},
+		{
+			"name": "2. Document Upload",
+			"item": [
+				{
+					"name": "Upload Form-16",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Ensure access token is set",
+									"if (!pm.environment.get(\"accessToken\")) {",
+									"    pm.environment.set(\"accessToken\", \"your-access-token-here\");",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Document uploaded successfully\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"success\");",
+									"    pm.expect(jsonData.data).to.have.property(\"documentId\");",
+									"    pm.expect(jsonData.data).to.have.property(\"signedUrl\");",
+									"});",
+									"",
+									"// Store document ID",
+									"if (pm.response.json().data && pm.response.json().data.documentId) {",
+									"    pm.environment.set(\"documentId\", pm.response.json().data.documentId);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "file",
+									"type": "file",
+									"src": "{{form16FilePath}}",
+									"description": "Form-16 PDF file"
+								},
+								{
+									"key": "documentType",
+									"value": "FORM16",
+									"type": "text"
+								},
+								{
+									"key": "financialYear",
+									"value": "2024-25",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/documents/upload",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "documents", "upload"]
+						},
+						"description": "Upload Form-16 PDF document. Max size: 10MB."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Document Details",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Document details retrieved\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data).to.have.property(\"id\");",
+									"    pm.expect(jsonData.data).to.have.property(\"status\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/documents/{{documentId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "documents", "{{documentId}}"]
+						},
+						"description": "Get document details by ID"
+					},
+					"response": []
+				},
+				{
+					"name": "List Documents",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Documents list returned\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data).to.be.an(\"array\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/documents?page=0&size=20",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "documents"],
+							"query": [
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "size",
+									"value": "20"
+								}
+							]
+						},
+						"description": "List all documents (paginated)"
+					},
+					"response": []
+				}
+			],
+			"description": "Document upload and management"
+		},
+		{
+			"name": "3. Form-16 Parsing",
+			"item": [
+				{
+					"name": "Parse Form-16",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Form-16 parsed successfully\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"success\");",
+									"    pm.expect(jsonData.data).to.have.property(\"form16DataId\");",
+									"});",
+									"",
+									"// Store Form-16 data ID",
+									"if (pm.response.json().data && pm.response.json().data.form16DataId) {",
+									"    pm.environment.set(\"form16DataId\", pm.response.json().data.form16DataId);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"documentId\": \"{{documentId}}\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/form16/parse",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "form16", "parse"]
+						},
+						"description": "Parse uploaded Form-16 PDF and extract all fields"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Parsed Form-16 Data",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Form-16 data retrieved\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data).to.have.property(\"grossSalary\");",
+									"    pm.expect(jsonData.data).to.have.property(\"tdsDeducted\");",
+									"});",
+									"",
+									"// Store parsed data for tax calculation",
+									"if (pm.response.json().data) {",
+									"    var data = pm.response.json().data;",
+									"    pm.environment.set(\"grossSalary\", data.grossSalary || \"0\");",
+									"    pm.environment.set(\"tdsDeducted\", data.tdsDeducted || \"0\");",
+									"    pm.environment.set(\"totalDeductions\", data.totalDeductionsChapterVIA || \"0\");",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/form16/{{form16DataId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "form16", "{{form16DataId}}"]
+						},
+						"description": "Get parsed Form-16 data by ID"
+					},
+					"response": []
+				}
+			],
+			"description": "Form-16 parsing endpoints"
+		},
+		{
+			"name": "4. Tax Calculation",
+			"item": [
+				{
+					"name": "Compare Tax Regimes",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Regime comparison successful\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data).to.have.property(\"oldRegime\");",
+									"    pm.expect(jsonData.data).to.have.property(\"newRegime\");",
+									"    pm.expect(jsonData.data).to.have.property(\"recommended\");",
+									"});",
+									"",
+									"// Store recommended regime",
+									"if (pm.response.json().data && pm.response.json().data.recommended) {",
+									"    pm.environment.set(\"recommendedRegime\", pm.response.json().data.recommended);",
+									"    pm.environment.set(\"taxLiability\", pm.response.json().data.newRegime.totalTax || pm.response.json().data.oldRegime.totalTax);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"grossIncome\": {{grossSalary}},\n    \"section80C\": {{totalDeductions}},\n    \"section80D\": 25000,\n    \"financialYear\": \"2024-25\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/regime/compare",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "regime", "compare"]
+						},
+						"description": "Compare Old vs New tax regime and get recommendation"
+					},
+					"response": []
+				},
+				{
+					"name": "Calculate Chapter VI-A Deductions",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Deductions calculated\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data).to.have.property(\"totalDeductions\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"section80C\": 150000,\n    \"section80D\": 25000,\n    \"section80CCD1B\": 50000,\n    \"section80E\": 0,\n    \"section80G\": 10000,\n    \"section80TTA\": 10000,\n    \"financialYear\": \"2024-25\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/deductions/calculate",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "deductions", "calculate"]
+						},
+						"description": "Calculate Chapter VI-A deductions"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Tax Summary",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Tax summary generated\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data).to.have.property(\"totalTaxLiability\");",
+									"    pm.expect(jsonData.data).to.have.property(\"refundDue\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"userId\": \"{{userId}}\",\n    \"financialYear\": \"2024-25\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/tax-summary/calculate",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "tax-summary", "calculate"]
+						},
+						"description": "Get complete tax summary for user"
+					},
+					"response": []
+				}
+			],
+			"description": "Tax calculation endpoints"
+		},
+		{
+			"name": "5. ITR Generation",
+			"item": [
+				{
+					"name": "Generate ITR JSON",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"ITR JSON generated\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data).to.have.property(\"itrJson\");",
+									"    pm.expect(jsonData.data).to.have.property(\"acknowledgementNumber\");",
+									"});",
+									"",
+									"// Store ITR JSON and acknowledgement number",
+									"if (pm.response.json().data) {",
+									"    pm.environment.set(\"itrJson\", JSON.stringify(pm.response.json().data.itrJson));",
+									"    pm.environment.set(\"acknowledgementNumber\", pm.response.json().data.acknowledgementNumber || \"\");",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"userId\": \"{{userId}}\",\n    \"assessmentYear\": \"2025-26\",\n    \"itrType\": \"ITR1\",\n    \"filingType\": \"ORIGINAL\",\n    \"financialYear\": \"2024-25\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/itr/generate",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "itr", "generate"]
+						},
+						"description": "Generate ITR JSON for e-filing"
+					},
+					"response": []
+				},
+				{
+					"name": "Download ITR JSON",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Content-Type is JSON\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"json\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"userId\": \"{{userId}}\",\n    \"assessmentYear\": \"2025-26\",\n    \"itrType\": \"ITR1\",\n    \"filingType\": \"ORIGINAL\",\n    \"financialYear\": \"2024-25\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/itr/download",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "itr", "download"]
+						},
+						"description": "Download ITR JSON as file"
+					},
+					"response": []
+				}
+			],
+			"description": "ITR generation endpoints"
+		},
+		{
+			"name": "6. IT Portal Integration",
+			"item": [
+				{
+					"name": "Upload ITR to Portal",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 or 201\", function () {",
+									"    pm.expect([200, 201]).to.include(pm.response.code);",
+									"});",
+									"",
+									"pm.test(\"ITR uploaded successfully\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"success\");",
+									"});",
+									"",
+									"// Store ITR acknowledgement number",
+									"if (pm.response.json().data && pm.response.json().data.acknowledgementNumber) {",
+									"    pm.environment.set(\"itrAcknowledgementNumber\", pm.response.json().data.acknowledgementNumber);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"itrJson\": {{itrJson}},\n    \"assessmentYear\": \"2025-26\",\n    \"itrType\": \"ITR1\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/it-portal/upload",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "it-portal", "upload"]
+						},
+						"description": "Upload ITR JSON to Income Tax Portal"
+					},
+					"response": []
+				},
+				{
+					"name": "E-Verify ITR",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"E-verification successful\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"success\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"acknowledgementNumber\": \"{{itrAcknowledgementNumber}}\",\n    \"verificationMethod\": \"AADHAAR_OTP\",\n    \"aadhaarNumber\": \"{{aadhaarNumber}}\",\n    \"otp\": \"{{aadhaarOtp}}\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/it-portal/e-verify",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "it-portal", "e-verify"]
+						},
+						"description": "E-verify ITR using Aadhaar OTP or Netbanking"
+					},
+					"response": []
+				},
+				{
+					"name": "Check ITR Status",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"ITR status retrieved\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data).to.have.property(\"status\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/it-portal/status/{{itrAcknowledgementNumber}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "it-portal", "status", "{{itrAcknowledgementNumber}}"]
+						},
+						"description": "Check ITR filing status"
+					},
+					"response": []
+				}
+			],
+			"description": "IT Portal integration endpoints"
+		},
+		{
+			"name": "7. Negative Test Cases",
+			"item": [
+				{
+					"name": "Register with Invalid Phone",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Error message for invalid phone\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"error\");",
+									"    pm.expect(jsonData.error).to.have.property(\"message\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"phone\": \"12345\",\n    \"name\": \"Test User\",\n    \"email\": \"test@example.com\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/register",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "auth", "register"]
+						},
+						"description": "Negative test: Register with invalid phone number (should return 400)"
+					},
+					"response": []
+				},
+				{
+					"name": "Upload Document Without Auth",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"",
+									"pm.test(\"Unauthorized error\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"error\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "file",
+									"type": "file",
+									"src": "{{form16FilePath}}"
+								},
+								{
+									"key": "documentType",
+									"value": "FORM16",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/documents/upload",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "documents", "upload"]
+						},
+						"description": "Negative test: Upload document without authentication token (should return 401)"
+					},
+					"response": []
+				},
+				{
+					"name": "Upload File Exceeding Size Limit",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 413\", function () {",
+									"    pm.response.to.have.status(413);",
+									"});",
+									"",
+									"pm.test(\"File size error message\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"error\");",
+									"    pm.expect(jsonData.error.message).to.include(\"size\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "file",
+									"type": "file",
+									"src": "{{largeFilePath}}",
+									"description": "File larger than 10MB"
+								},
+								{
+									"key": "documentType",
+									"value": "FORM16",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/documents/upload",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "documents", "upload"]
+						},
+						"description": "Negative test: Upload file exceeding 10MB limit (should return 413)"
+					},
+					"response": []
+				},
+				{
+					"name": "Rate Limit Exceeded",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// This test requires making 11 requests in quick succession",
+									"// In Postman, use Collection Runner with 11 iterations",
+									"pm.environment.set(\"requestCount\", parseInt(pm.environment.get(\"requestCount\") || \"0\") + 1);"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var requestCount = parseInt(pm.environment.get(\"requestCount\") || \"0\");",
+									"",
+									"if (requestCount > 10) {",
+									"    pm.test(\"Status code is 429 (Rate Limit)\", function () {",
+									"        pm.response.to.have.status(429);",
+									"    });",
+									"    ",
+									"    pm.test(\"Rate limit error message\", function () {",
+									"        var jsonData = pm.response.json();",
+									"        pm.expect(jsonData.status).to.eql(\"error\");",
+									"        pm.expect(jsonData.error.code).to.eql(\"RATE_LIMIT_EXCEEDED\");",
+									"    });",
+									"} else {",
+									"    pm.test(\"Request succeeded (within limit)\", function () {",
+									"        pm.response.to.have.status(200);",
+									"    });",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "file",
+									"type": "file",
+									"src": "{{form16FilePath}}"
+								},
+								{
+									"key": "documentType",
+									"value": "FORM16",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/documents/upload",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "documents", "upload"]
+						},
+						"description": "Negative test: Upload 11 documents to trigger rate limit (should return 429 on 11th request). Use Collection Runner with 11 iterations."
+					},
+					"response": []
+				},
+				{
+					"name": "Invalid ITR Generation Input",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Validation error message\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"error\");",
+									"    pm.expect(jsonData.error).to.have.property(\"message\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"userId\": \"\",\n    \"assessmentYear\": \"invalid-year\",\n    \"itrType\": \"INVALID_TYPE\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/itr/generate",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "itr", "generate"]
+						},
+						"description": "Negative test: Generate ITR with invalid input (should return 400)"
+					},
+					"response": []
+				}
+			],
+			"description": "Negative test cases for error scenarios"
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Global pre-request script",
+					"// Set default values if not already set",
+					"if (!pm.environment.get(\"baseUrl\")) {",
+					"    pm.environment.set(\"baseUrl\", \"http://localhost:8080\");",
+					"}",
+					"",
+					"// Log request",
+					"console.log(\"Request: \" + pm.request.url.toString());"
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Global test script",
+					"// Log response time",
+					"console.log(\"Response time: \" + pm.response.responseTime + \"ms\");",
+					"",
+					"// Check if response is JSON",
+					"if (pm.response.headers.get(\"Content-Type\") && pm.response.headers.get(\"Content-Type\").includes(\"json\")) {",
+					"    try {",
+					"        var jsonData = pm.response.json();",
+					"        console.log(\"Response status: \" + jsonData.status);",
+					"    } catch (e) {",
+					"        console.log(\"Failed to parse JSON response\");",
+					"    }",
+					"}"
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080",
+			"type": "string"
+		}
+	]
+}
+
